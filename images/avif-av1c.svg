@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 260" width="780" height="260" font-family="sans-serif" font-size="12">
+  <rect width="780" height="260" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">av1C の先頭 4 バイトのビット配置 (bbb_4k.avif: 81 0d 0c 00)</text>
+  <text x="20" y="46" fill="#666" font-size="11">1 マスが 1 ビット。左が最上位ビット。マスの中は bbb_4k.avif の値</text>
+  <g font-size="11" fill="#333"><text x="20" y="76">0: 0x81</text><text x="20" y="122">1: 0x0d</text><text x="20" y="168">2: 0x0c</text><text x="20" y="214">3: 0x00</text></g>
+  <g stroke="#333">
+    <rect x="90" y="58" width="40" height="28" fill="#ffe2e2"/><rect x="130" y="58" width="280" height="28" fill="#cfe3ff"/>
+    <rect x="90" y="104" width="120" height="28" fill="#fff6cc"/><rect x="210" y="104" width="200" height="28" fill="#d6f0d0"/>
+    <rect x="90" y="150" width="40" height="28" fill="#eadcff"/><rect x="130" y="150" width="40" height="28" fill="#eadcff"/><rect x="170" y="150" width="40" height="28" fill="#eadcff"/><rect x="210" y="150" width="40" height="28" fill="#eadcff"/><rect x="250" y="150" width="40" height="28" fill="#ffe2b8"/><rect x="290" y="150" width="40" height="28" fill="#ffe2b8"/><rect x="330" y="150" width="80" height="28" fill="#ffe2b8"/>
+    <rect x="90" y="196" width="120" height="28" fill="#f3f3f3"/><rect x="210" y="196" width="40" height="28" fill="#e2f2ff"/><rect x="250" y="196" width="160" height="28" fill="#e2f2ff"/>
+  </g>
+  <g text-anchor="middle" fill="#222" font-family="monospace">
+    <text x="110" y="77">1</text><text x="270" y="77">0000001</text>
+    <text x="150" y="123">000</text><text x="310" y="123">01101</text>
+    <text x="110" y="169">0</text><text x="150" y="169">0</text><text x="190" y="169">0</text><text x="230" y="169">0</text><text x="270" y="169">1</text><text x="310" y="169">1</text><text x="370" y="169">00</text>
+    <text x="150" y="215">000</text><text x="230" y="215">0</text><text x="330" y="215">0000</text>
+  </g>
+  <g fill="#222" font-size="11">
+    <text x="430" y="70">marker = 1、version = 1</text>
+    <text x="430" y="116">seq_profile = 0 (Main)</text><text x="430" y="130">seq_level_idx_0 = 13 (レベル 5.1)</text>
+    <text x="430" y="158">tier, high_bitdepth, twelve_bit, monochrome = 0</text>
+    <text x="430" y="172">subsampling_x, y = 1, 1 (4:2:0)、sample_position = 0</text>
+    <text x="430" y="206">reserved、initial_presentation_delay_present = 0、</text>
+    <text x="430" y="220">reserved (present が 1 なら delay_minus_one)</text>
+  </g>
+  <text x="20" y="250" fill="#333">この後に configOBUs: 0a 0c 00 00 00 6a ef bf e1 bd ff f9 80 40 (Sequence Header OBU、長さ 12)</text>
+</svg>

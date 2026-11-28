@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 360" width="780" height="360" font-family="sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c46a00"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d2a"/></marker>
+  </defs>
+  <rect width="780" height="360" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">alpha.avif (511 バイト) の全体の形</text>
+  <g stroke="#333">
+    <rect x="20" y="44" width="740" height="24" fill="#d6f0d0"/>
+    <rect x="20" y="72" width="740" height="170" fill="#cfe3ff"/>
+    <rect x="34" y="96" width="230" height="56" fill="#fff"/>
+    <rect x="34" y="160" width="230" height="56" fill="#fff"/>
+    <rect x="290" y="96" width="456" height="138" fill="#fff6cc"/>
+    <rect x="20" y="248" width="740" height="56" fill="#ffe2b8"/>
+    <rect x="34" y="268" width="220" height="28" fill="#fff"/>
+    <rect x="254" y="268" width="440" height="28" fill="#fff"/>
+  </g>
+  <g fill="#222">
+    <text x="28" y="61">ftyp  avif (互換: avif, mif1, miaf, MA1A)</text>
+    <text x="28" y="89" font-weight="bold">meta</text><text x="70" y="89" font-size="11">hdlr pict / pitm 1 / iloc / iinf / iref / iprp</text>
+    <text x="44" y="116">item 1  av01  "Color"</text><text x="44" y="134" font-size="11">主画像 (pitm)、16x16、4:4:4</text>
+    <text x="44" y="180">item 2  av01  "Alpha"</text><text x="44" y="198" font-size="11">透過、白黒で符号化</text>
+    <text x="300" y="116">ipco の property と ipma の結びつき</text>
+    <text x="300" y="138" font-size="11">[1] ispe 16x16          ← item 1, 2</text>
+    <text x="300" y="156" font-size="11">[2] pixi 8,8,8  [3] av1C (High, 4:4:4)  [4] colr nclx   ← item 1</text>
+    <text x="300" y="174" font-size="11">[5] pixi 8  [6] av1C (Main, 白黒)   ← item 2</text>
+    <text x="300" y="192" font-size="11">[7] auxC urn:mpeg:mpegB:cicp:systems:auxiliary:alpha  ← item 2</text>
+    <text x="300" y="220" font-size="11" fill="#666">av1C は essential (ipma の E = 1)</text>
+    <text x="28" y="262" font-weight="bold">mdat</text>
+    <text x="44" y="287" font-size="11">item 2 のデータ (27 バイト)</text>
+    <text x="264" y="287" font-size="11">item 1 のデータ (54 バイト): OBU の列</text>
+  </g>
+  <path d="M34,188 C6,180 6,128 32,122" fill="none" stroke="#2f7d2a" stroke-width="1.5" marker-end="url(#g)"/>
+  <text x="156" y="232" fill="#2f7d2a" font-size="11">iref auxl (2 → 1)</text>
+  <path d="M264,124 L278,124 L278,242 L474,242 L474,264" fill="none" stroke="#c46a00" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M146,216 L146,264" fill="none" stroke="#c46a00" stroke-width="1.5" marker-end="url(#a)"/>
+  <g fill="#666" font-size="11" text-anchor="middle"><text x="34" y="318">430</text><text x="254" y="318">457</text><text x="694" y="318">511</text></g>
+  <text x="20" y="344" fill="#c46a00" font-size="12">オレンジの矢印: iloc の extent_offset (ファイルの先頭からの位置)。mdat のヘッダは 422〜429</text>
+</svg>

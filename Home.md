@@ -40,6 +40,7 @@ composer を使わないときは、それぞれを clone して include_path �
 | [設計](https://github.com/yoya/IO_AVIF/wiki/Design) | IO_ISOBMFF との継承関係、av1C の扱い、既知の制限 |
 | [利用方](https://github.com/yoya/IO_AVIF/wiki/Usage) | av1C を読む、item を探す、編集して書き出すコード例 |
 | [サンプル一覧](https://github.com/yoya/IO_AVIF/wiki/Samples) | `sample/` のスクリプトの使い方と出力例 |
+| [AVIF 形式](https://github.com/yoya/IO_AVIF/wiki/Format) | AVIF の構造の解説 (入門から実務まで、図付き) |
 
 メソッドの一覧は [IO_ISOBMFF の機能](https://github.com/yoya/IO_ISOBMFF/wiki/API) にあります (IO_AVIF が足したメソッドは無い)。
 
