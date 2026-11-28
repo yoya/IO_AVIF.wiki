@@ -44,6 +44,17 @@ composer を使わないときは、それぞれを clone して include_path �
 
 メソッドの一覧は [IO_ISOBMFF の機能](https://github.com/yoya/IO_ISOBMFF/wiki/API) にあります (IO_AVIF が足したメソッドは無い)。
 
+# 関連ライブラリ
+
+| ライブラリ | 関係 |
+|---|---|
+| [IO_Bit](https://github.com/yoya/IO_Bit/wiki) | バイト・ビット単位で読み書きする土台のライブラリ |
+| [IO_ISOBMFF](https://github.com/yoya/IO_ISOBMFF/wiki) | box の解釈を IO_ISOBMFF から継承する (依存) |
+| [IO_AV1](https://github.com/yoya/IO_AV1/wiki) | 画像データの AV1 の形式 |
+| [IO_HEIF](https://github.com/yoya/IO_HEIF/wiki) | 同じ HEIF の仕組み (item と property) で HEVC を使う画像形式 |
+
+ほかの画像の形式: [IO_PNG](https://github.com/yoya/IO_PNG/wiki), [IO_JPEG](https://github.com/yoya/IO_JPEG/wiki), [IO_JPEGXR](https://github.com/yoya/IO_JPEGXR/wiki), [IO_JPEG2000](https://github.com/yoya/IO_JPEG2000/wiki), [IO_GIF](https://github.com/yoya/IO_GIF/wiki), [IO_TIFF](https://github.com/yoya/IO_TIFF/wiki), [IO_WebP](https://github.com/yoya/IO_WebP/wiki), [IO_Exif](https://github.com/yoya/IO_Exif/wiki), [IO_ICC](https://github.com/yoya/IO_ICC/wiki)。IO_* の全体は [IO_Bit の Wiki](https://github.com/yoya/IO_Bit/wiki) の一覧にあります。
+
 # テスト
 
 ```
