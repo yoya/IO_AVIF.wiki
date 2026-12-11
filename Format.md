@@ -271,6 +271,24 @@ box と property の解釈はすべて IO_ISOBMFF が行います。av1C は先�
 a1op, a1lx, lsel, clli, mdcv と、mdat の中の OBU は解釈しません。`tree()` は av1C の中身を出しません。
 細かい制限は [[設計|Design]] の「既知の制限」と、[IO_ISOBMFF の既知の制限](https://github.com/yoya/IO_ISOBMFF/wiki/Design#既知の制限) にあります。
 
+## アルファの所在は auxl と iloc の二段引き
+
+`alpha.avif` の item 1 はカラー、item 2 はアルファ。`auxl` の向きは 2 → 1 で、補助画像から対応する主画像を指す。カラー item の構成プロパティだけをたどっても、アルファのバイト列には到達しない。
+
+生成データでは item 2 の base_offset をカラー領域の直後に置き、extent を相対位置 0・長さ 2 と、相対位置 2・長さ 3 に分ける。順に連結すると `AL` + `PHA`。これは配置確認用の文字列である。`auxC` が補助画像の用途、`iloc` がデータの所在を受け持つので、どちらか一方だけでは対応を復元できない。
+
+```mermaid
+flowchart TD
+A["item 2"] -->|auxl| B["item 1 カラー"]
+A -->|auxC| C["用途はアルファ"]
+A -->|iloc| D["extent 0 の AL"]
+A -->|iloc| E["extent 1 の PHA"]
+D --> F["ALPHA"]
+E --> F
+```
+
+[テストデータ生成コード](https://github.com/yoya/IO_AVIF/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_AVIF/blob/master/tests/run.php)
+
 ## 仕様
 
 - [AV1 Image File Format (AVIF)](https://aomediacodec.github.io/av1-avif/) (AOMedia)
