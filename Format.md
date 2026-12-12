@@ -242,16 +242,16 @@ AV1 の画像の item のデータは、同期 (キーフレーム) のサンプ
 
 ## よくある落とし穴・互換性
 
-- **Temporal Delimiter**: AV1 の ISOBMFF の仕様は、サンプルに Temporal Delimiter を入れないよう勧めていますが、avifenc (libavif 1.4.2) は item のデータの先頭に入れます (上の `12 00`)。読む側はどちらでも読めるようにします。
-- **configOBUs が空の av1C**: avifenc は configOBUs を書きません。Sequence Header は item のデータから読みます。
-- **表示の大きさ**: clap があるときは、ispe ではなく切り取った後の大きさが表示の大きさです。
-- **透過の画像の色**: 透過の item に colr が付いていても無視します。
-- **MA1B と MA1A**: 4:4:4 にすると High プロファイルになり、Baseline (`MA1B`) を名乗れません。
+- Temporal Delimiter: AV1 の ISOBMFF の仕様は、サンプルに Temporal Delimiter を入れないよう勧めていますが、avifenc (libavif 1.4.2) は item のデータの先頭に入れます (上の `12 00`)。読む側はどちらでも読めるようにします。
+- configOBUs が空の av1C: avifenc は configOBUs を書きません。Sequence Header は item のデータから読みます。
+- 表示の大きさ: clap があるときは、ispe ではなく切り取った後の大きさが表示の大きさです。
+- 透過の画像の色: 透過の item に colr が付いていても無視します。
+- MA1B と MA1A: 4:4:4 にすると High プロファイルになり、Baseline (`MA1B`) を名乗れません。
 
 ## 安全 (攻撃に使われる点)
 
-- **OBU の長さ**: leb128 の長さが item のデータの外を指すことがあります。長さは 8 バイトまでで打ち切り、残りのバイト数と比べます。
-- **大きさ**: Sequence Header の幅と高さ、グリッドの出力の大きさで、大量のメモリを取らせることができます。
+- OBU の長さ: leb128 の長さが item のデータの外を指すことがあります。長さは 8 バイトまでで打ち切り、残りのバイト数と比べます。
+- 大きさ: Sequence Header の幅と高さ、グリッドの出力の大きさで、大量のメモリを取らせられます。
 - 共通の注意は [ISOBMFF 形式](https://github.com/yoya/IO_ISOBMFF/wiki/Format) と [HEIF 形式](https://github.com/yoya/IO_HEIF/wiki/Format) の「安全」にあります。
 
 ## 道具
@@ -273,9 +273,9 @@ a1op, a1lx, lsel, clli, mdcv と、mdat の中の OBU は解釈しません。`t
 
 ## アルファの所在は auxl と iloc の二段引き
 
-`alpha.avif` の item 1 はカラー、item 2 はアルファ。`auxl` の向きは 2 → 1 で、補助画像から対応する主画像を指す。カラー item の構成プロパティだけをたどっても、アルファのバイト列には到達しない。
+tests/data の `alpha.avif` (make.php で作る 514 バイトの生成データ。上の例の avifenc で作った `alpha.avif` とは別のファイル) では、item 1 がカラー、item 2 がアルファです。`auxl` の向きは 2 → 1 で、補助画像から主画像を指します。カラーの item の property だけをたどっても、アルファのバイト列には届きません。
 
-生成データでは item 2 の base_offset をカラー領域の直後に置き、extent を相対位置 0・長さ 2 と、相対位置 2・長さ 3 に分ける。順に連結すると `AL` + `PHA`。これは配置確認用の文字列である。`auxC` が補助画像の用途、`iloc` がデータの所在を受け持つので、どちらか一方だけでは対応を復元できない。
+このファイルでは、item 2 の base_offset をカラーのデータの直後に置き、extent を相対位置 0・長さ 2 と、相対位置 2・長さ 3 の 2 つに分けています。順につなぐと `AL` + `PHA` で、配置を確かめるための文字列です。`auxC` が補助画像の用途を、`iloc` がデータの位置を受け持つので、片方だけでは対応を復元できません。
 
 ```mermaid
 flowchart TD
