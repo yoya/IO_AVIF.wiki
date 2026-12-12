@@ -10,9 +10,9 @@ IO_AVIF での読み方は [[設計|Design]] と [[利用方|Usage]] にあり�
 | レベル | 対象 | 内容 |
 |---|---|---|
 | 1. 入門 | AVIF の画像を使ったことがある人 | AVIF とは何か、全体の形 |
-| 2. 基礎 | バイナリを読んでみたい人 | ブランド、実際のバイト列、mdat の中の OBU、ダンプ |
-| 3. 詳細 | パーサを書く・直す人 | av1C のビット配置、OBU のヘッダ、透過、AVIF の property |
-| 4. 実務 | 実際のファイルを扱う人 | 表示までの手順、プロファイルの違い、落とし穴、安全、道具 |
+| 2. 基礎 | バイナリを読んでみたい人 | ブランドとプロファイル、実際のバイト列、mdat の中の OBU、ダンプ |
+| 3. 詳細 | パーサを書く・直す人 | av1C のビット配置、OBU のヘッダ、透過、box と property の全一覧、item の種類、補助画像、層を持つ画像、sato のトークン、特別な値 |
+| 4. 実務 | 実際のファイルを扱う人 | 表示までの手順、プロファイルの違い、落とし穴、安全、仕様の版、脆弱性、道具、うんちく |
 
 例に使うファイルは次の 2 つです。
 
@@ -64,6 +64,25 @@ item 2 は iref の `auxl` で item 1 を指し、auxC の URN で「透過」�
 
 ブランドは `avif`、互換ブランドが `avif` `mif1` `miaf` `MA1A` です。avifenc は PNG を 4:4:4 で符号化するので、High プロファイルの `MA1A` になります。
 4:2:0 の `bbb_4k.avif` は `MA1B` です。
+
+ブランドの組み合わせは、仕様書が「このように並べることが期待される」としているものです (順は自由)。
+
+| 中身 | Baseline (`MA1B`) | Advanced (`MA1A`) |
+|---|---|---|
+| 画像の item | `avif`, `mif1`, `miaf`, `MA1B` | `avif`, `mif1`, `miaf`, `MA1A` |
+| 画像シーケンス (`pict` のトラック) | `avis`, `msf1`, `miaf`, `MA1B` | `avis`, `msf1`, `miaf`, `MA1A` |
+| 全サンプルが同期サンプルのシーケンス | `avis`, `avio`, `msf1`, `miaf`, `MA1B` | (仕様書に例なし) |
+
+| プロファイル | 画像の item | 画像シーケンス |
+|---|---|---|
+| Baseline (`MA1B`) | AV1 Main、レベル 5.1 以下 | AV1 Main、レベル 5.1 以下 |
+| Advanced (`MA1A`) | AV1 High、レベル 6.0 以下 | AV1 Main か High、どちらもレベル 5.1 以下 |
+
+![AVIF のブランドとプロファイル](https://raw.githubusercontent.com/wiki/yoya/IO_AVIF/images/avif-brands.svg)
+
+- すべての AVIF ファイルは MIAF に準拠し、`miaf` と、`avif` か `avis` を `ftyp` に入れます。
+- 大きさやビット深度がどちらのプロファイルにも収まらない画像は、`avif` などの一般のブランドだけを名乗ります。
+- ティアは制限しません。画像には時刻が無く、シーケンスでも時刻は任意だからです (仕様書の注記)。
 
 ## mdat の中は OBU の列
 
@@ -181,6 +200,7 @@ avifenc で作った `alpha.avif` の av1C は 4 バイトだけで、configOBUs
 
 | obu_type | 名前 |
 |---|---|
+| 0 | (予約) |
 | 1 | OBU_SEQUENCE_HEADER (大きさ、プロファイル、色など) |
 | 2 | OBU_TEMPORAL_DELIMITER (時刻の区切り) |
 | 3 | OBU_FRAME_HEADER |
@@ -188,8 +208,11 @@ avifenc で作った `alpha.avif` の av1C は 4 バイトだけで、configOBUs
 | 5 | OBU_METADATA (HDR の情報など) |
 | 6 | OBU_FRAME (フレームヘッダとタイルグループを合わせたもの) |
 | 7 | OBU_REDUNDANT_FRAME_HEADER |
-| 8 | OBU_TILE_LIST |
+| 8 | OBU_TILE_LIST (AV1-ISOBMFF ではサンプルに入れてはいけない) |
+| 9〜14 | (予約) |
 | 15 | OBU_PADDING |
+
+各種類の中身、メタデータの種類、特別な値は [IO_AV1 の AV1 形式](https://github.com/yoya/IO_AV1/wiki/Format) のレベル 3 にあります。
 
 leb128 は、各バイトの下位 7 ビットを、下の桁から順に並べた数です (最上位ビットが 1 なら次のバイトに続く)。
 `tiny.avif` ([ISOBMFF 形式](https://github.com/yoya/IO_ISOBMFF/wiki/Format) の例) の Frame の長さ `e5 01` は、0x65 + (0x01 << 7) = 229 です。
@@ -214,16 +237,185 @@ AV1 の画像の item のデータは、同期 (キーフレーム) のサンプ
 000000d9: 6175 786c 0002 0001 0001                 auxl......
 ```
 
-## AVIF で使う property
+## AVIF で使う box と property の一覧
 
-| type | 内容 | IO_ISOBMFF |
+AVIF v1.2.0 は、画像の item を持つファイルの box を 2 つの表にしています。1 つ目は必ず要る box、2 つ目はあってもよい box です。版 (version) の列にある以外の版は使えません (essential でない property は例外)。`free` と `skip` はどの階層にあってもよく、読む側は無視します。表に無い box が `meta` の下にあってもよく、読む側は無視してかまいません。
+
+![AVIF の box の木](https://raw.githubusercontent.com/wiki/yoya/IO_AVIF/images/avif-box-tree.svg)
+
+必ず要る box です。
+
+| box | 親 | 版 | 中身 | IO_ISOBMFF |
+|---|---|---|---|---|
+| `ftyp` | (最上位) | - | ブランド。ファイルの先頭に置く | 解釈する |
+| `meta` | (最上位) | 0 | item の情報の入れ物 | 解釈する |
+| `hdlr` | `meta` | 0 | ハンドラ `pict` | 解釈する |
+| `pitm` | `meta` | 0, 1 | 主画像の item_ID | 解釈する |
+| `iloc` | `meta` | 0, 1, 2 | item のデータの位置 | 解釈する |
+| `iinf` | `meta` | 0, 1 | `infe` の一覧 | 解釈する |
+| `infe` | `iinf` | 2, 3 | item の番号と種類 (`av01` など) | 解釈する |
+| `iprp` | `meta` | - | property の入れ物 | 解釈する |
+| `ipco` | `iprp` | - | property の並び。ipma はここでの 1 始まりの番号で指す | 解釈する |
+| `av1C` | `ipco` | - | AV1 の設定 (レベル 3 の「av1C」) | 解釈する |
+| `ispe` | `ipco` | 0 | 幅と高さ | 解釈する |
+| `pixi` | `ipco` | 0 | チャンネルの数と各ビット深度 | 解釈する |
+| `ipma` | `iprp` | 0, 1 | item と property の対応と essential のビット | 解釈する |
+| `mdat` | (最上位) | - | 符号化したデータ。データを `idat` に置くなら要らない | 中身は解釈しない |
+
+あってもよい box です。
+
+| box | 親 | 版 | 中身 | IO_ISOBMFF |
+|---|---|---|---|---|
+| `dinf`, `dref` | `meta` | -, 0 | データの所在 (同じファイルか) | 解釈する |
+| `iref` | `meta` | 0, 1 | item の間の向きのある参照。版 1 は item_ID が 32 ビット | 解釈する |
+| `auxl` | `iref` | - | 補助画像 → 主画像 | 解釈する |
+| `thmb` | `iref` | - | サムネイル → 主画像 | 解釈する |
+| `dimg` | `iref` | - | 派生画像 → 材料の画像 | 解釈する |
+| `prem` | `iref` | - | 色の値がアルファで乗算済み (premultiplied) であることを示す | 生のまま |
+| `cdsc` | `iref` | - | メタデータ (Exif など) → 画像 | 解釈する |
+| `idat` | `meta` | - | 小さなデータ (グリッドの定義など) | 生のまま (aviftree.php はグリッドの定義を表示する) |
+| `grpl` | `meta` | - | エンティティグループの入れ物 | 生のまま |
+| `altr` | `grpl` | 0 | 代わりになるもの同士のグループ。1 つだけ表示する | 生のまま |
+| `ster` | `grpl` | 0 | ステレオ画像の組 | 生のまま |
+| `pasp` | `ipco` | - | 画素の縦横比。AVIF では 1:1 だけ | 解釈する |
+| `colr` | `ipco` | - | 色の情報 (`nclx` か ICC) | 解釈する |
+| `auxC` | `ipco` | 0 | 補助画像の種類の URN | 解釈する |
+| `clap` | `ipco` | - | 切り取り | 解釈する |
+| `irot` | `ipco` | - | 90 度単位の回転 | 解釈する |
+| `imir` | `ipco` | - | 鏡像反転 | 生のまま |
+| `clli` | `ipco` | - | HDR のコンテンツの明るさ (MaxCLL、MaxFALL) | 生のまま |
+| `cclv` | `ipco` | - | HDR のコンテンツの色の範囲 | 生のまま |
+| `mdcv` | `ipco` | - | HDR のマスタリングディスプレイの色の範囲 | 生のまま |
+| `amve` | `ipco` | - | 想定する視聴環境の明るさ | 生のまま |
+| `reve` | `ipco` | 0 | マスタリングしたときの視聴環境 | 生のまま |
+| `ndwt` | `ipco` | 0 | 基準の拡散白の明るさ | 生のまま |
+| `a1op` | `ipco` | - | 処理する操作点の番号 (AVIF) | 生のまま |
+| `lsel` | `ipco` | - | 表示するレイヤ (HEIF) | 生のまま |
+| `a1lx` | `ipco` | - | レイヤごとのバイト数 (AVIF) | 生のまま |
+| `cmin` | `ipco` | 0 | カメラの内部パラメータ | 生のまま |
+| `cmex` | `ipco` | 0 | カメラの外部パラメータ | 生のまま |
+
+「生のまま」は、IO_ISOBMFF がその box を中身を読まずにバイト列として持ち、build でそのまま書き戻すことを表します。
+
+## item の種類
+
+| item_type | 名前 | データ | IO_ISOBMFF |
+|---|---|---|---|
+| `av01` | AV1 Image Item | 同期サンプルと同じ OBU の列。シーケンスヘッダをちょうど 1 つ含む。`av1C` を必ず関連付ける | iloc で位置を出す。OBU は解釈しない |
+| `grid` | グリッド派生画像 (HEIF) | `dimg` で指した画像をタイル状に並べる。定義は多くは `idat` | 定義が `idat` にあれば、aviftree.php が行数・列数と出力の大きさを出す |
+| `tmap` | トーンマップ派生画像 (HEIF) | 基本画像とゲインマップから、明るさの範囲の違う画像を作る。基本画像と `altr` でまとめ、ゲインマップは隠し item にすることが勧められている | 生のまま |
+| `sato` | Sample Transform 派生画像 (AVIF v1.2.0) | 複数の入力画像の同じ位置の値を整数の式で組み合わせる (下の表) | 生のまま |
+
+補助画像 (アルファと深度) は、item の種類は `av01` のままで、`auxC` と `auxl` で区別します。
+
+## 補助画像の決まり
+
+| 決まり | 出典の版 |
+|---|---|
+| 補助画像のシーケンスヘッダは `mono_chrome` 1 | v1.0.0 から |
+| 補助画像のシーケンスヘッダは `color_range` 1 (フルレンジ) | v1.1.0 で追加 |
+| アルファの画像は、主画像と同じビット深度で符号化する | v1.1.0 で追加 |
+| アルファの画像の `colr` は付けない方がよく、付いていても読む側は無視する | v1.1.0 で追加 |
+| 深度の画像の aux_type は `urn:mpeg:mpegB:cicp:systems:auxiliary:depth` | v1.0.0 から |
+
+AV1 は 3 成分か 1 成分 (白黒) の画像しか符号化できないので、それ以外の成分は補助画像を増やして持たせます。item の数の上限 (item_ID は 16 ビットか 32 ビット) が成分の数の上限になる、と仕様書の注記にあります。
+
+## 層を持つ画像 (a1op、lsel、a1lx)
+
+AV1 の空間レイヤを使うと、1 つの item のデータに解像度や画質の違う複数のフレームを入れられます。どれを処理し、どれを表示するかを、次の 3 つの property で決めます。
+
+| property | 構文 | 意味 | essential |
+|---|---|---|---|
+| `a1op` | `op_index` u(8) | 処理する操作点の番号 (0〜`operating_points_cnt_minus_1`)。無ければ読む側が選んでよい | 付けるなら必ず essential |
+| `lsel` | `layer_id` u(16) | 表示する `spatial_id` (0〜3)。0xFFFF は「最上位のレイヤだけ、または途中のレイヤも順に表示してよい」(プログレッシブ表示) | (HEIF の決まり) |
+| `a1lx` | 予約 7 ビット、`large_size` 1 ビット、`layer_size[3]` (各 16 ビット、`large_size` が 1 なら 32 ビット) | 最後を除く各レイヤのバイト数。0 は「ここで終わり」で、以降も 0 | essential にしない |
+
+- レイヤが 1 つだけの item には `a1lx` を付けない方がよく、操作点が 1 つだけなら `a1op` も付けない方がよいとされています。
+- 最後のレイヤの大きさは、item の大きさから `layer_size` の合計を引いて求めます。`[X, 0, 0]` は 2 レイヤ、`[X, Y, 0]` は 3 レイヤです。配列の位置は `spatial_id` と同じとは限りません。
+- `ispe` は、`lsel` が無いか 0xFFFF のときは選んだ操作点 (無ければ 0) で最後に復号されるフレームの大きさ、`lsel` がそれ以外ならそのレイヤの出力の大きさです。v1.2.0 からは、AV1 の `UpscaledWidth` と `FrameHeight` に合わせます (スーパーレゾリューションの拡大後の幅)。
+
+tests/data の `alpha.avif` の `a1lx` と `a1op` です (値は make.php が入れた試験用のもの)。
+
+```
+000001a8: 0000 000f 6131 6c78 0000 0100 0200 0300  ....a1lx........
+000001b8: 0000 0961 316f 7000 ...                  ...a1op.
+```
+
+`a1lx` は `00` (`large_size` 0) の後に 16 ビットの `00 01`、`00 02`、`00 03`、`a1op` は `op_index` 0 です。ipma では `a1op` (8 番) が `88` で essential、`a1lx` (7 番) が `07` で essential でない形になっています。
+
+```
+000001cc: 0000 0020 6970 6d61 0000 0000 0000 0002  ... ipma........
+000001dc: 0001 0601 8203 0788 0900 0204 0184 0586  ................
+```
+
+item 1 は 6 個 (`01 82 03 07 88 09`)、item 2 は 4 個 (`01 84 05 86`) の対応を持ちます。各バイトの最上位ビットが essential、下位 7 ビットが ipco の中の番号です。
+
+## Sample Transform (sato) のトークン
+
+`sato` の item のデータは、逆ポーランド記法の式です。先頭の 1 バイトが版 (2 ビット、0)、予約 (4 ビット)、`bit_depth` (2 ビット) で、続く `token_count` (8 ビット) 個のトークンをスタックで評価します。`bit_depth` は途中の計算の精度で、0 = 8 ビット、1 = 16、2 = 32、3 = 64 の符号付き整数です。
+
+| `token` | 名前 | 種類 | スタックに積む値 |
+|---|---|---|---|
+| 0 | constant | 被演算子 | 続く 2^(bit_depth+3) ビットの符号付き定数 |
+| 1〜32 | sample | 被演算子 | token 番目 (1 始まり) の入力画像の、同じ位置・同じチャンネルの値 |
+| 33〜63 | (予約) | | |
+| 64 | negation | 単項 | −L |
+| 65 | absolute value | 単項 | \|L\| |
+| 66 | not | 単項 | ビット反転 |
+| 67 | bsr | 単項 | L > 0 なら最上位の 1 のビット位置 (0 始まり)、それ以外は 0 |
+| 68〜127 | (予約) | | |
+| 128 | sum | 二項 | L + R |
+| 129 | difference | 二項 | L − R |
+| 130 | product | 二項 | L × R |
+| 131 | quotient | 二項 | R が 0 なら L、それ以外は 0 方向に切り捨てた L ÷ R |
+| 132 | and | 二項 | ビット積 |
+| 133 | or | 二項 | ビット和 |
+| 134 | xor | 二項 | 排他的論理和 |
+| 135 | pow | 二項 | L が 0 なら 0、それ以外は切り捨てた L^R |
+| 136 | min | 二項 | 小さい方 |
+| 137 | max | 二項 | 大きい方 |
+| 138〜255 | (予約) | | |
+
+- 二項演算子は、先に右の被演算子 R、次に左の L をスタックから取り出します。
+- 途中の結果が精度を超えたら、−2^(num_bits−1) か 2^(num_bits−1) − 1 に置き換えます (飽和)。読む側はこの検査をしなければなりません。0 での割り算も上のとおりエラーにしません。
+- 版が 0 でないもの、予約のトークンを含むものは、読む側が item ごと無視します。
+- 入力画像には、色空間の変換も伝達特性もかけません。出力は `pixi` のビット深度と `nclx` の `full_range_flag` の範囲に収めます。
+- 8〜12 ビットの AV1 の画像に上位ビットを入れ、残りの下位ビットを別の画像にすると、16 ビット以上の精度を持たせつつ、`sato` を知らない読み手には通常の画像を見せられます (仕様書の付録 A の例)。
+
+![sato のトークンの値の割り当てと評価の例](https://raw.githubusercontent.com/wiki/yoya/IO_AVIF/images/avif-sato.svg)
+
+## 特別な意味を持つ値と決まり
+
+| 対象 | 値 | 意味 |
 |---|---|---|
-| `av1C` | AV1 の設定。`av01` の item には必ず付け、essential にすることが勧められている | 解釈する |
-| `ispe` `pixi` `colr` `auxC` `irot` `clap` | HEIF と共通 ([HEIF 形式](https://github.com/yoya/IO_HEIF/wiki/Format)) | 解釈する |
-| `a1op` | Operating Point Selector: 層を持つ画像で、どの operating point を使うか (8 ビットの op_index)。付けるなら essential | 解釈しない |
-| `a1lx` | Layered Image Indexing: 層ごとのデータの大きさ。essential にしない | 解釈しない |
-| `lsel` | Layer Selector (HEIF の property): 表示する層 | 解釈しない |
-| `clli` `mdcv` | HDR の明るさの情報、マスタリングディスプレイの色域 | 解釈しない |
+| `av1C` の 1 バイト目の最上位ビット (`marker`) | 1 | OBU ヘッダの `obu_forbidden_bit` (0) と取り違えないための印。`version` と合わせて 1 バイト目は常に `81` |
+| `av1C` の `twelve_bit` | シーケンスヘッダに無いとき | 0 |
+| `av1C` の色差のフィールド | シーケンスヘッダで決まらないとき | `chroma_subsampling_x`、`_y`、`chroma_sample_position` は 0 |
+| `av1C` の configOBUs | シーケンスヘッダ | AVIF では入れない方がよい (SHOULD NOT)。入れるなら item のデータのものと同じにする |
+| `av1C` の各フィールド | | item のデータのシーケンスヘッダと一致させる。`pixi` があればビット深度とチャンネル数も合わせる |
+| `lsel` の `layer_id` | 0xFFFF | 表示するレイヤを決めない (プログレッシブ表示を許す) |
+| `a1lx` の `layer_size` | 0 | ここで終わり。以降も 0 |
+| `sato` の途中の結果 | 精度の外 | 最小値か最大値に置き換える |
+| `pasp` | 1:1 以外 | AVIF では使えない |
+| `clap` | 原点 | 切り取る前の画像を別の隠していない item として持たない限り、左上 (0, 0) に固定 |
+| `grid` の材料の画像 | 変形の property | `clap`、`irot`、`imir` などはグリッドの item にだけ付ける。材料の画像には付けない |
+| `free`、`skip` | どこでも | 読む側は無視する |
+
+`alpha.avif` (tests/data) の 2 つの `av1C` は、上の決まりを 4 バイトで見る例です。
+
+```
+00000124: 0018 6176 3143 8101 0c00 0a0b ...        ..av1C......
+0000014a: 0000 0018 6176 3143 8101 5c13 0a0b ...  ....av1C..\...
+```
+
+| バイト | 1 つ目 (カラー) | 2 つ目 (アルファ) |
+|---|---|---|
+| 1 | `81`: marker 1、version 1 | `81` |
+| 2 | `01`: seq_profile 0、seq_level_idx_0 1 (2.1) | `01` |
+| 3 | `0c`: 0000 1100 = tier 0、8 ビット、カラー、4:2:0、位置 0 | `5c`: 0101 1100 = high_bitdepth 1 (10 ビット)、monochrome 1、4:2:0 |
+| 4 | `00`: 初期表示遅延なし | `13`: 0001 0011 = 予約 000、present 1、`initial_presentation_delay_minus_one` 3 |
+
+続く `0a 0b ...` は configOBUs で、make.php が入れたダミーのシーケンスヘッダ OBU です (中身は AV1 として正しくありません)。
 
 # レベル 4: 実務
 
@@ -253,6 +445,25 @@ AV1 の画像の item のデータは、同期 (キーフレーム) のサンプ
 - OBU の長さ: leb128 の長さが item のデータの外を指すことがあります。長さは 8 バイトまでで打ち切り、残りのバイト数と比べます。
 - 大きさ: Sequence Header の幅と高さ、グリッドの出力の大きさで、大量のメモリを取らせられます。
 - 共通の注意は [ISOBMFF 形式](https://github.com/yoya/IO_ISOBMFF/wiki/Format) と [HEIF 形式](https://github.com/yoya/IO_HEIF/wiki/Format) の「安全」にあります。
+
+## 仕様の版
+
+| 版 | 日付 | 主な変更 |
+|---|---|---|
+| v1.0.0 | 2019-02-19 | 最初の版。`avif` `avis` `avio`、`MA1B` `MA1A`、`av1C`、アルファと深度 |
+| v1.1.0 | 2022-04-15 | 層を持つ画像の property (`a1op`、`a1lx`、`lsel` の使い方)。補助画像をフルレンジに、アルファの `colr` を無視、アルファと主画像のビット深度をそろえる。`ContentColourVolumeBox` (`cclv`)。`image/avif-sequence` という MIME タイプの定義をやめた |
+| v1.2.0 | 2025-10-16 | 必要な box の表。`ispe` の幅を `UpscaledWidth` に。`av1C`、メタデータ OBU、property の関係を明確化。`tmap`、`grpl`、`altr`。Sample Transform (`sato`) と付録 A。`clap` の制限 |
+
+日付は仕様書のソース (GitHub の AOMediaCodec/av1-avif のタグ) の `Date:` の値です。
+
+## 脆弱性の例
+
+| CVE | 実装 | 内容 |
+|---|---|---|
+| CVE-2025-48174 | libavif 1.3.0 より前 | `stream.c` の `makeRoom` で `stream->offset + size` が整数オーバーフローし、バッファオーバーフローになる |
+| CVE-2023-6704 | Google Chrome 120.0.6099.109 より前の libavif | 細工した画像ファイルによる解放後使用 (use after free) |
+
+AV1 の復号器側の脆弱性は [IO_AV1 の AV1 形式](https://github.com/yoya/IO_AV1/wiki/Format) にあります。
 
 ## 道具
 
@@ -289,6 +500,14 @@ E --> F
 
 [テストデータ生成コード](https://github.com/yoya/IO_AVIF/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_AVIF/blob/master/tests/run.php)
 
+## うんちく
+
+- AVIF の FourCC は大文字小文字で役割が分かれています。item の種類とサンプルエントリは小文字の `av01`、AV1-ISOBMFF のファイルのブランドも `av01` で、IVF の FourCC は大文字の `AV01` です。
+- Baseline のレベルを 5.1 にしたのは、1 枚の符号化画像が 4K を超えないようにするためです。レベル 5.1 の制限では、画素数 8912896、幅 8192、高さ 4352 までです。それより大きい画像は `grid` で組み立てます (仕様書の注記)。
+- 仕様書の編集者には Google と Apple の名前が並び、以前の編集者には Netflix と Microsoft の名前があります (v1.2.0 の仕様書の表紙)。
+- v1.1.0 は、画像シーケンス用の MIME タイプ `image/avif-sequence` の定義を取りやめました。シーケンスでも `image/avif` を使います。
+- v1.2.0 の `sato` は、AV1 の 12 ビットまでという制限を、コンテナの側の整数演算で越えるための仕組みです。
+
 ## 仕様
 
 - [AV1 Image File Format (AVIF)](https://aomediacodec.github.io/av1-avif/) (AOMedia)
@@ -296,3 +515,6 @@ E --> F
 - [AV1 Bitstream & Decoding Process Specification](https://aomediacodec.github.io/av1-spec/) (OBU の形)
 - ISO/IEC 23008-12 (HEIF)、ISO/IEC 23000-22 (MIAF) (有償)
 - [libavif](https://github.com/AOMediaCodec/libavif) (AVIF の読み書きの実装)
+- [AV1 Image File Format v1.2.0 のソース](https://github.com/AOMediaCodec/av1-avif) (GitHub。タグ `v1.0.0`、`v1.1.0`、`v1.2.0`。box の表、層を持つ画像、sato、変更履歴)
+- [AV1 Codec ISO Media File Format Binding v1.3.0](https://aomediacodec.github.io/av1-isobmff/v1.3.0.html) (av1C の marker と各フィールドの決まり)
+- [CVE-2025-48174](https://www.cve.org/CVERecord?id=CVE-2025-48174) (libavif)、[CVE-2023-6704](https://www.cve.org/CVERecord?id=CVE-2023-6704) (Chrome の libavif)

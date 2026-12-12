@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470" font-family="sans-serif" font-size="12">
+  <rect width="780" height="470" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">AVIF v1.2.0 の画像の item に関わる box の木</text>
+  <text x="20" y="46" fill="#666" font-size="11">実線の枠は必須、点線は任意。右の括弧は使える版 (- は FullBox でない)</text>
+  <g stroke="#333">
+    <rect x="20" y="60" width="140" height="26" fill="#cfe3ff"/>
+    <rect x="20" y="96" width="140" height="26" fill="#cfe3ff"/>
+    <rect x="20" y="420" width="140" height="26" fill="#ffe2b8"/>
+    <rect x="190" y="96" width="120" height="24" fill="#cfe3ff"/>
+    <rect x="190" y="126" width="120" height="24" fill="#cfe3ff"/>
+    <rect x="190" y="156" width="120" height="24" fill="#cfe3ff"/>
+    <rect x="190" y="186" width="120" height="24" fill="#cfe3ff"/>
+    <rect x="190" y="216" width="120" height="24" fill="#cfe3ff"/>
+    <rect x="190" y="246" width="120" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="190" y="276" width="120" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="190" y="306" width="120" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="190" y="336" width="120" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="340" y="186" width="110" height="24" fill="#cfe3ff"/>
+    <rect x="340" y="216" width="110" height="24" fill="#cfe3ff"/>
+    <rect x="340" y="246" width="110" height="24" fill="#cfe3ff"/>
+    <rect x="340" y="306" width="140" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="340" y="336" width="140" height="24" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="480" y="60" width="280" height="160" fill="#d6f0d0"/>
+  </g>
+  <g fill="#222">
+    <text x="30" y="78">ftyp (-)</text>
+    <text x="30" y="114">meta (0)</text>
+    <text x="30" y="438">mdat (-)</text>
+    <text x="200" y="113">hdlr (0) pict</text>
+    <text x="200" y="143">pitm (0, 1)</text>
+    <text x="200" y="173">iloc (0, 1, 2)</text>
+    <text x="200" y="203">iinf (0, 1)</text>
+    <text x="200" y="233">iprp (-)</text>
+    <text x="200" y="263">iref (0, 1)</text>
+    <text x="200" y="293">idat (-)</text>
+    <text x="200" y="323">grpl (-)</text>
+    <text x="200" y="353">dinf (-)</text>
+    <text x="350" y="203">infe (2, 3)</text>
+    <text x="350" y="233">ipma (0, 1)</text>
+    <text x="350" y="263">ipco (-)</text>
+    <text x="350" y="323">altr (0), ster (0)</text>
+    <text x="350" y="353">dref (0)</text>
+  </g>
+  <text x="320" y="291" fill="#333" font-size="11">iref の子: auxl thmb dimg prem cdsc</text>
+  <g fill="#222" font-size="11">
+    <text x="490" y="80" font-weight="bold">ipco の中の property</text>
+    <text x="490" y="100">必須: av1C (-)、ispe (0)、pixi (0)</text>
+    <text x="490" y="120">色と変形: colr、pasp (1:1)、clap、irot、imir</text>
+    <text x="490" y="140">補助画像: auxC (0)</text>
+    <text x="490" y="160">HDR: clli、cclv、mdcv、amve、reve (0)、ndwt (0)</text>
+    <text x="490" y="180">レイヤ: a1op、lsel、a1lx</text>
+    <text x="490" y="200">カメラ: cmin (0)、cmex (0)</text>
+  </g>
+  <g stroke="#888" fill="none">
+    <path d="M160,109 L190,108"/><path d="M175,109 L175,348 L190,348"/>
+    <path d="M175,138 L190,138"/><path d="M175,168 L190,168"/><path d="M175,198 L190,198"/><path d="M175,228 L190,228"/><path d="M175,258 L190,258"/><path d="M175,288 L190,288"/><path d="M175,318 L190,318"/>
+    <path d="M310,198 L340,198"/><path d="M310,228 L325,228 L325,258 L340,258"/><path d="M325,228 L340,228"/>
+    <path d="M310,318 L340,318"/><path d="M310,348 L340,348"/><path d="M450,258 L465,258 L465,140 L480,140"/>
+  </g>
+  <text x="190" y="438" fill="#333" font-size="11">av01 の item のデータ (OBU の列)。データを idat に置くなら mdat は要らない</text>
+  <text x="20" y="462" fill="#666" font-size="11">free と skip はどこにあってもよく、読む側は無視する</text>
+</svg>
