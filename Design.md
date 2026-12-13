@@ -40,6 +40,6 @@ AVIF のファイルでよく使う box と、IO_ISOBMFF での扱いです。
 # 既知の制限
 
 - IO_ISOBMFF の制限をそのまま受け継ぐ ([IO_ISOBMFF の既知の制限](https://github.com/yoya/IO_ISOBMFF/wiki/Design#既知の制限))。
-- aviftree.php (`tree()`) は av1C の中身 (プロファイル、ビット深度など) を出さない。中身は avifdump.php で見る。
+- `tree()` は av1C の中身 (プロファイル、ビット深度など) を出さない。aviftree.php に `-v` を付けると、`tree()` の後に各 av1C のプロファイル、レベル、ティア、ビット深度、モノクロのフラグを出現順に出す。ほかの値は avifdump.php で見る。
 - a1op, a1lx, lsel, clli, mdcv などの AVIF 向けの property は解釈しない。ダンプにはキーが出ず、値を変えて書き出すこともできない。
 - AV1 のビットストリーム (OBU) は解釈しない。

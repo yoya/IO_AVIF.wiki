@@ -9,7 +9,7 @@ IO_ISOBMFF の `isobmff*.php` のクラス名を `IO_AVIF` に替えたもので
 | スクリプト | 使い方 | 内容 |
 |---|---|---|
 | `avifdump.php` | `-f <avif> [-t] [-h] [-r] [-d]` | box の木のダンプ。`-f -` で標準入力 |
-| `aviftree.php` | `-f <avif>` | property と item の一覧 |
+| `aviftree.php` | `-f <avif> [-v]` | property と item の一覧。`-v` で各 av1C のプロファイル、レベル、ティア、ビット深度、モノクロのフラグも出す |
 | `avifrebuild.php` | `-f <avif>` | parse して、そのまま build する |
 | `avifdelbox.php` | `-f <avif> -t <type>[,<type>...] [-d]` | 指定した type の box を消して build する |
 | `avifaddiccp.php` | `-f <avif> -p <icc> [-d]` | ICC プロファイルを足して build する |
